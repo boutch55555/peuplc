@@ -2,7 +2,7 @@
 # baked in) + the small Python deps our package needs. Image grows by ~50 MB
 # on top of the ~5 GB Ultralytics base.
 
-FROM ultralytics/ultralytics:8.3.0
+FROM ultralytics/ultralytics:8.4.109
 
 # Extra apt deps:
 #   * android-tools-adb — watchdog uses it to revive phones via ADB
