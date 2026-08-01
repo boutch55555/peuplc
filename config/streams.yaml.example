@@ -1,0 +1,129 @@
+# Worker configuration. The number of active streams is *dynamic*:
+#
+#   * `enabled: true`  -> the supervisor spawns a worker thread for it.
+#   * `enabled: false` -> any running thread for it is killed within ~2 s.
+#
+# Add a new entrance? Append a block here and set `enabled: true`. The
+# supervisor will pick it up live; no docker restart needed.
+#
+# Per-stream parameter edits (line, labels, margin) are also hot-reloaded:
+# the dashboard's Calibrate button is the recommended editor, but editing
+# the YAML directly works the same way.
+
+db_path: /state/counts.db
+rtsp_base: rtsp://mediamtx:8554
+stall_timeout_s: 8.0
+reconnect_max_s: 30.0
+status_interval_s: 2.0
+
+# Sites group streams to calculate occupancy.
+# - capacity: dashboard limit (0 means uncapped; the counter still runs).
+# - streams: contributing streams; each one needs `inside_label` so the
+#   application knows which side of the line is indoors.
+# - open_at_unix: Unix timestamp; earlier events are ignored. Set it to
+#   `date +%s` to reset one site without changing anything else.
+sites:
+  test-mall:
+    label: "Test mall"
+    capacity: 200
+    streams: [entrance1]
+    open_at_unix: 0
+
+streams:
+  # Tonight's Pixel 9 / mall recording test. Re-calibrate the line in the
+  # dashboard once the real top-view footage starts coming in.
+  entrance1:
+    enabled: true
+    line: [120, 265, 640, 265]
+    label_a: down
+    label_b: up
+    # A crossing toward `up` enters the mall. With this top-down camera,
+    # the interior is at the top of the image. Adjust this setting to match
+    # the actual camera orientation.
+    inside_label: b
+    method: motion
+    margin_px: 20
+    point_strategy: centroid
+    every_n: 1
+    motion:
+      min_area: 1000
+      max_area: 50000
+      history: 300
+      var_threshold: 20.0
+      match_dist: 80.0
+      min_hits: 3
+      min_iou: 0.1
+      # Adaptive low-light correction; normally lit frames are not boosted.
+      # Use "off" to restore the original color MOG2 signal.
+      low_light_mode: auto
+      low_light_threshold: 50
+      low_light_target: 70
+      low_light_max_gamma: 2.5
+      # Prevent a global exposure change from becoming one giant blob.
+      illumination_guard: true
+      illumination_change_threshold: 12
+      max_foreground_ratio: 0.65
+      # Optional: try to split merged groups in motion-only mode.
+      split_oversized: false
+
+  # Templates for the other entrances. Set `enabled: true` and calibrate
+  # the line / labels per camera when each phone comes online.
+  entrance2:
+    enabled: false
+    line: [100, 540, 1820, 540]
+    label_a: exit
+    label_b: entry
+    method: motion
+    margin_px: 30
+    motion: { min_area: 1500, max_area: 30000 }
+    # To use an ESP32-CAM instead of a phone, set its MAC here (12 hexadecimal
+    # characters; separators are optional). `cam-ingest` receives its TCP
+    # connection and relays it to MediaMTX over RTSP. After flashing, find the
+    # MAC with `pio device monitor` and the `mac` command.
+    # source_mac: "aabbccddeeff"
+
+  entrance3:
+    enabled: false
+    line: [100, 540, 1820, 540]
+    label_a: exit
+    label_b: entry
+    method: motion
+    margin_px: 30
+    motion: { min_area: 1500, max_area: 30000 }
+
+  entrance4:
+    enabled: false
+    line: [100, 540, 1820, 540]
+    label_a: exit
+    label_b: entry
+    method: motion
+    margin_px: 30
+    motion: { min_area: 1500, max_area: 30000 }
+
+  entrance5:
+    enabled: false
+    line: [100, 540, 1820, 540]
+    label_a: exit
+    label_b: entry
+    method: motion
+    margin_px: 30
+    motion: { min_area: 1500, max_area: 30000 }
+
+  entrance6:
+    enabled: false
+    line: [100, 540, 1820, 540]
+    label_a: exit
+    label_b: entry
+    method: motion
+    margin_px: 30
+    motion: { min_area: 1500, max_area: 30000 }
+
+  # Spare slot — if you end up with 7 phones, uncomment and configure.
+  # entrance7:
+  #   enabled: false
+  #   line: [100, 540, 1820, 540]
+  #   label_a: exit
+  #   label_b: entry
+  #   method: motion
+  #   margin_px: 30
+  #   motion: { min_area: 1500, max_area: 30000 }

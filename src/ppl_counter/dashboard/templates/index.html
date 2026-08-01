@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>peuplc · compteur live</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">peuplc</div>
+    <div class="status">
+      <select id="langSelect" class="langSelect" aria-label="Langue / Language">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </select>
+      <button type="button" id="espBtn" class="ghostBtn" data-i18n-title="topbar.espBtn.title" title="Gérer les ESP32-CAM">
+        <span aria-hidden="true">📡</span> <span data-i18n="topbar.espBtn">Gestion des ESP</span>
+      </button>
+      <span id="connState" class="pill pill-grey" data-i18n="conn.connecting">connexion…</span>
+      <span class="muted" data-i18n="topbar.total">total :</span>
+      <span id="netTotal" class="netTotal">+0</span>
+      <a href="/admin/logout" class="ghostBtn" data-i18n-title="topbar.logout.title" title="Se déconnecter de la session admin" data-i18n="topbar.logout">Logout</a>
+    </div>
+  </header>
+
+  <main>
+    <section id="sitesPanel" class="sites">
+      <header class="sectionHeader">
+        <h2 data-i18n="sites.title">Sites</h2>
+        <div class="sectionActions">
+          <span class="muted small" data-i18n="sites.subtitle">occupation temps réel</span>
+          <button type="button" id="newSiteBtn" class="ghostBtn" data-i18n="sites.new">+ Site</button>
+        </div>
+      </header>
+      <div id="sitesGrid" class="sitesGrid"></div>
+      <p id="sitesEmpty" class="emptyHint muted small" hidden data-i18n="sites.empty">
+        Aucun site configuré. Clique « + Site » pour grouper des entrées et fixer une capacité.
+      </p>
+    </section>
+
+    <section class="entrances">
+      <header class="sectionHeader">
+        <div class="sectionTitleGroup">
+          <h2 data-i18n="streams.title">Entrées</h2>
+          <span class="muted small" data-i18n="streams.subtitle">activer / désactiver une entrée sans redémarrage</span>
+        </div>
+        <div class="activeCount">
+          <label for="activeCountInput" data-i18n="streams.activeCount">Entrées actives</label>
+          <input type="number" id="activeCountInput" min="0" max="100" step="1"
+                 inputmode="numeric" data-i18n-title="streams.activeCount.title" title="Nombre d'entrées actives (entrance1..N)" />
+          <button type="button" id="activeCountApply" class="ghostBtn small" data-i18n="common.apply">Appliquer</button>
+          <span id="activeCountStatus" class="muted small"></span>
+        </div>
+      </header>
+      <div id="grid" class="grid"></div>
+    </section>
+  </main>
+
+  <template id="siteCardTpl">
+    <article class="siteCard" data-site="">
+      <header>
+        <span class="dragHandle" data-i18n-title="card.drag" title="Glisser pour réordonner" aria-hidden="true">⠿</span>
+        <span class="siteName"></span>
+        <button type="button" class="siteEditBtn" data-i18n-aria="sites.edit.title" aria-label="Configurer">⚙</button>
+      </header>
+      <div class="siteBig">
+        <span class="siteOccupancy mono"></span>
+        <span class="muted siteSeparator">/</span>
+        <span class="siteCap mono muted"></span>
+        <span class="sitePct muted small"></span>
+      </div>
+      <div class="siteBarTrack">
+        <div class="siteBarFill"></div>
+      </div>
+      <footer>
+        <span class="siteStreams muted small"></span>
+      </footer>
+    </article>
+  </template>
+
+  <template id="cardTpl">
+    <article class="card" data-stream="">
+      <header>
+        <span class="dragHandle" data-i18n-title="card.drag" title="Glisser pour réordonner" aria-hidden="true">⠿</span>
+        <span class="stateDot" aria-hidden="true"></span>
+        <span class="streamName"></span>
+        <button type="button" class="toggleBtn on" aria-pressed="true">ON</button>
+      </header>
+      <div class="net">
+        <span class="netVal">+0</span>
+        <span class="muted small" data-i18n="card.net">net (entrées − sorties)</span>
+      </div>
+      <div class="error" hidden></div>
+      <div class="cardActions">
+        <button type="button" class="calibrateBtn" data-i18n="card.config">Config</button>
+        <button type="button" class="diagBtn" data-i18n-title="card.diag.title" title="Détails de détection (mask, blobs, FPS)" data-i18n="card.diag">Diag</button>
+        <span class="cardMeta">
+          <span class="fps muted small"></span>
+          <span class="lastFrame muted small">—</span>
+        </span>
+      </div>
+    </article>
+  </template>
+
+  <!-- Config modal: lazily populated when the user clicks Config. -->
+  <dialog id="calModal" class="cal-modal">
+    <form method="dialog" class="cal-form">
+      <header>
+        <h2><span data-i18n="cal.title">Config —</span> <span id="calStream"></span></h2>
+        <button type="button" class="cal-close" data-i18n-aria="common.close" aria-label="Fermer">✕</button>
+      </header>
+      <div class="cal-canvas-wrap">
+        <img id="calImg" data-i18n-alt="cal.canvas.alt" alt="snapshot du flux" />
+        <canvas id="calCanvas"></canvas>
+        <div class="cal-hint">
+          <span data-i18n-html="cal.hint">Clique 2 points pour la <em>tripwire</em> (jaune <strong>P1</strong> puis bleu <strong>P2</strong>).
+          Re-clique pour recommencer.</span>
+          <span id="calClicks" class="muted"></span>
+          <br />
+          <span class="muted small" data-i18n-html="cal.hint2">
+            Le demi-plan jaune = côté A, le bleu = côté B. Choisis dans
+            « Côté intérieur » lequel des deux est dedans (★).
+          </span>
+        </div>
+      </div>
+      <div class="cal-fields">
+        <label><span data-i18n="cal.name">Nom de l'entrée</span>
+          <input type="text" id="calName" maxlength="64"
+                 data-i18n-ph="cal.name.ph" placeholder="ex: Porte Nord (vide = entrance1)" />
+          <span class="muted small">
+            <span data-i18n="cal.name.hint1">Nom affiché dans le dashboard. L'identifiant technique</span>
+            (<span id="calNameKey" class="mono"></span>) <span data-i18n="cal.name.hint2">ne change pas.</span>
+          </span>
+        </label>
+        <label><span data-i18n="cal.labelA">Label A · côté ?</span>
+          <input type="text" id="calLabelA" required maxlength="32" />
+        </label>
+        <label><span data-i18n="cal.labelB">Label B · côté ?</span>
+          <input type="text" id="calLabelB" required maxlength="32" />
+        </label>
+        <label><span data-i18n="cal.margin">Marge (px)</span>
+          <input type="number" id="calMargin" min="0" max="200" step="1" />
+        </label>
+        <label><span data-i18n="cal.method">Méthode</span>
+          <select id="calMethod">
+            <option value="motion" data-i18n="cal.method.motion">motion (rapide, fond fixe)</option>
+            <option value="hybrid" data-i18n="cal.method.hybrid">hybrid (motion + YOLO sur groupes)</option>
+            <option value="yolo" data-i18n="cal.method.yolo">yolo (full-frame, plus coûteux)</option>
+          </select>
+        </label>
+        <label><span data-i18n="cal.inside">Côté « intérieur du site »</span>
+          <select id="calInside">
+            <option value="" data-i18n="cal.inside.none">— aucun (hors site) —</option>
+            <option value="a">A · <span class="calInsideA">label A</span></option>
+            <option value="b">B · <span class="calInsideB">label B</span></option>
+          </select>
+        </label>
+        <label class="cal-mac-field"><span data-i18n="cal.mac">MAC source (ESP32-CAM)</span>
+          <select id="calMacSelect">
+            <option value="" data-i18n="cal.mac.none">— aucun (stream téléphone) —</option>
+            <option value="__manual__" data-i18n="cal.mac.manual">saisir manuellement…</option>
+          </select>
+          <input type="text" id="calSourceMac" maxlength="17" hidden
+                 pattern="^([0-9A-Fa-f]{12}|([0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2})?$"
+                 placeholder="ex: AA:BB:CC:DD:EE:FF" />
+          <span class="muted small" data-i18n="cal.mac.hint">
+            Choisis un ESP enregistré (il s'enregistre tout seul dès qu'il se
+            connecte) ou saisis une MAC à la main. Vide = stream téléphone.
+          </span>
+        </label>
+        <label class="cal-height-field">
+          <span class="cal-height-label">
+            <span data-i18n="cal.height">Hauteur de la caméra</span>
+            (<span id="calHeightVal">3.0</span> m)
+            <button type="button" id="calHeightClear" class="cal-link"
+                    data-i18n-title="cal.height.disable.title" title="Désactiver l'autotune et revenir aux valeurs YAML"
+                    data-i18n="cal.height.disable">
+              désactiver
+            </button>
+          </span>
+          <input type="range" id="calHeight"
+                 min="1.0" max="10.0" step="0.1" value="3.0" />
+          <span class="muted small" data-i18n="cal.height.hint">
+            Un seul curseur ajuste min/max d'aire, morphologie, scale et
+            seuils hybride pour cette caméra. Glisser-déposer met à jour
+            l'aperçu en direct ; sauvegarder applique au worker.
+          </span>
+          <div id="calHeightPreview" class="cal-height-preview muted small">
+            <em data-i18n="cal.height.preview">Aperçu autotune apparaît ici</em>
+          </div>
+        </label>
+        <details class="cal-advanced" id="calAdvanced">
+          <summary data-i18n="cal.advanced">Réglages avancés (tuning)</summary>
+          <p id="calTuneAutotuneNote" class="muted small" hidden data-i18n="tune.autotuneNote">
+            Réglages motion/hybrid ignorés : l'autotune par hauteur est actif.
+          </p>
+          <div id="calTuningGroups"><!-- generated from TUNING_SCHEMA --></div>
+        </details>
+      </div>
+      <footer class="cal-actions">
+        <button type="button" class="cal-cancel" data-i18n="common.cancel">Annuler</button>
+        <button type="button" class="cal-save primary" data-i18n="common.save">Enregistrer</button>
+        <span class="cal-status muted"></span>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Site management modal (create / edit / delete). -->
+  <dialog id="siteModal" class="cal-modal">
+    <form method="dialog" class="cal-form">
+      <header>
+        <h2><span data-i18n="site.title">Site —</span> <span id="siteModalTitle"></span></h2>
+        <button type="button" class="cal-close" data-target="siteModal" data-i18n-aria="common.close" aria-label="Fermer">✕</button>
+      </header>
+      <div class="cal-fields">
+        <label><span data-i18n="site.key">Clé (identifiant, minuscules / chiffres / « _- »)</span>
+          <input type="text" id="siteKey" required maxlength="48"
+                 pattern="^[a-z0-9][a-z0-9_-]*$"
+                 data-i18n-ph="site.key.ph" placeholder="ex: scene-principale" />
+        </label>
+        <label><span data-i18n="site.label">Étiquette (affichage)</span>
+          <input type="text" id="siteLabel" maxlength="64"
+                 data-i18n-ph="site.label.ph" placeholder="ex: Scène principale" />
+        </label>
+        <label><span data-i18n="site.capacity">Capacité max (0 = sans plafond)</span>
+          <input type="number" id="siteCapacity" min="0" max="100000" step="1" value="0" />
+        </label>
+      </div>
+      <fieldset class="site-streams">
+        <legend data-i18n="site.streams.legend">Entrées comprises dans ce site</legend>
+        <p class="muted small" data-i18n-html="site.streams.hint">
+          Coche les entrées qui contribuent à l'occupation. Seules les entrées
+          dont le côté « intérieur » est défini (via <em>Config</em>) sont éligibles.
+        </p>
+        <div id="siteStreamList" class="site-stream-list"></div>
+      </fieldset>
+      <footer class="cal-actions">
+        <button type="button" class="site-reset" hidden data-i18n="site.reset">Reset à 0</button>
+        <button type="button" class="site-delete danger" hidden data-i18n="common.delete">Supprimer</button>
+        <span class="spacer"></span>
+        <button type="button" class="cal-cancel" data-target="siteModal" data-i18n="common.cancel">Annuler</button>
+        <button type="button" class="site-save primary" data-i18n="common.save">Enregistrer</button>
+        <span class="cal-status muted"></span>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ESP32-CAM management modal (settings + flash + provision). -->
+  <dialog id="espModal" class="cal-modal">
+    <form method="dialog" class="cal-form esp-form">
+      <header>
+        <h2 data-i18n="esp.title">Gestion des ESP32-CAM</h2>
+        <button type="button" class="cal-close" data-target="espModal" data-i18n-aria="common.close" aria-label="Fermer">✕</button>
+      </header>
+
+      <p class="muted small esp-intro" data-i18n-html="esp.intro">
+        Branche un ESP32-CAM en USB, configure les paramètres réseau ci-dessous,
+        puis utilise les deux boutons en bas pour le flasher et le provisionner.
+        La MAC du cam est son identifiant — assigne-la à une entrée dans
+        <em>Config → champ MAC</em>.
+        <br />
+        <span class="muted small">
+          Nécessite Chrome ou Edge (Web Serial / Web USB). Sur Linux : ajoute ton
+          utilisateur au groupe <code>dialout</code> pour l'accès au port série.
+        </span>
+      </p>
+
+      <fieldset class="esp-section">
+        <legend data-i18n="esp.net.legend">Paramètres réseau (poussés à tous les nouveaux ESP)</legend>
+        <div class="cal-fields">
+          <label><span data-i18n="esp.ssid">Wi-Fi SSID</span>
+            <input type="text" id="espSsid" maxlength="64" placeholder="peuplc-cam-net" />
+          </label>
+          <label><span data-i18n="esp.pass">Wi-Fi mot de passe</span>
+            <input type="password" id="espPass" maxlength="128"
+                   data-i18n-ph="esp.pass.ph" placeholder="(laisser vide pour conserver)"
+                   autocomplete="off" />
+          </label>
+          <label><span data-i18n="esp.host">DNS / IP du serveur d'ingest</span>
+            <input type="text" id="espHost" maxlength="128" placeholder="peuplc.local ou 192.168.1.10" />
+          </label>
+          <label><span data-i18n="esp.port">Port d'ingest</span>
+            <input type="number" id="espPort" min="1" max="65535" value="9001" />
+          </label>
+          <label class="esp-token-field"><span data-i18n="esp.token">Token d'ingest</span>
+            <div class="esp-token-row">
+              <span id="espTokenState" class="pill pill-grey">—</span>
+              <button type="button" id="espTokenRotate" class="ghostBtn"
+                      data-i18n-title="esp.token.rotate.title" title="Régénérer le token (les ESPs devront être re-provisionnés)"
+                      data-i18n="esp.token.rotate">
+                Régénérer
+              </button>
+            </div>
+            <span class="muted small" data-i18n-html="esp.token.hint">
+              Géré automatiquement : le dashboard génère un token aléatoire
+              au premier démarrage et le persiste dans
+              <code>config/ingest_token</code>. <code>cam-ingest</code> le
+              lit depuis ce fichier. Pour rouler ton propre token, mets
+              <code>PEUPLC_INGEST_TOKEN</code> dans <code>.env</code>.
+            </span>
+          </label>
+        </div>
+        <div class="esp-section-actions">
+          <span class="esp-status muted small"></span>
+          <button type="button" id="espSaveBtn" class="primary" data-i18n="common.save">Enregistrer</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="esp-section">
+        <legend data-i18n="esp.flash.legend">Flashage et provisioning (Web Serial)</legend>
+        <ol class="esp-steps muted small">
+          <li data-i18n-html="esp.step1">Branche l'ESP32-CAM en USB (CP2102 ou CH340).</li>
+          <li data-i18n-html="esp.step2">Sur AI-Thinker : maintiens <strong>IO0</strong> à <strong>GND</strong> et appuie sur <strong>RST</strong>
+            pour entrer en mode flash. Relâche après le clic « Flasher ».</li>
+          <li data-i18n-html="esp.step3">Clique <strong>Flasher</strong>, sélectionne le port série, attends « All done ».</li>
+          <li data-i18n-html="esp.step4">Clique <strong>Provisionner</strong>, re-sélectionne le port. Le reset
+            en mode normal est automatique (pas besoin de toucher à RST).</li>
+          <li data-i18n-html="esp.step5">L'ESP s'enregistre tout seul dès qu'il se connecte — assigne sa
+            MAC à une entrée via <em>Config → MAC source</em>.</li>
+        </ol>
+        <div class="esp-action-row">
+          <span id="espFlashSlot"></span>
+          <button type="button" id="espProvisionBtn" class="primary" data-i18n="esp.provision">Provisionner Wi-Fi + serveur</button>
+        </div>
+        <div class="esp-log-wrap">
+          <div class="esp-log-header">
+            <span class="muted small" data-i18n="esp.log">journal</span>
+            <button type="button" id="espLogClear" class="ghostBtn small" data-i18n="esp.log.clear">Effacer</button>
+          </div>
+          <pre id="espLog" class="esp-log" aria-live="polite"></pre>
+        </div>
+      </fieldset>
+
+      <fieldset class="esp-section">
+        <legend data-i18n="esp.reg.legend">ESP enregistrés (auto)</legend>
+        <p class="muted small" data-i18n-html="esp.reg.hint">
+          Chaque ESP qui se connecte à <code>cam-ingest</code> s'enregistre ici
+          automatiquement (même non assigné). Assigne-le à une entrée via
+          <em>Config → MAC source</em>, ou supprime-le de la liste.
+        </p>
+        <ul id="espRegistryList" class="esp-cam-list"></ul>
+        <p id="espRegistryEmpty" class="muted small" hidden data-i18n="esp.reg.empty">
+          Aucun ESP ne s'est connecté pour l'instant. Flashe et provisionne un
+          cam : il apparaîtra ici dès sa première connexion.
+        </p>
+      </fieldset>
+
+      <fieldset class="esp-section">
+        <legend data-i18n="esp.assigned.legend">Caméras assignées</legend>
+        <p class="muted small" data-i18n-html="esp.assigned.hint">
+          Entrées ayant un <code>source_mac</code> configuré (édité via <em>Config</em> de chaque entrée).
+        </p>
+        <ul id="espCamList" class="esp-cam-list"></ul>
+        <p id="espCamsEmpty" class="muted small" hidden data-i18n="esp.assigned.empty">
+          Aucune caméra liée pour l'instant.
+        </p>
+      </fieldset>
+
+      <footer class="cal-actions">
+        <span class="spacer"></span>
+        <button type="button" class="cal-cancel" data-target="espModal" data-i18n="common.close">Fermer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Detection diagnostics modal: live mask + blob overlay + stats. -->
+  <dialog id="diagModal" class="cal-modal diag-modal">
+    <form method="dialog" class="cal-form diag-form">
+      <header>
+        <h2><span data-i18n="diag.title">Diagnostic —</span> <span id="diagStream"></span></h2>
+        <p class="muted small diag-help" data-i18n-html="diag.help">
+          Rouge = mask de mouvement. Vert = blob normal, jaune = blob ambigu
+          (déclenche YOLO en hybrid), cyan = sous-détection YOLO. Tuner
+          ensuite <em>min_area / max_area / ambiguous_area</em> dans
+          <code>streams.yaml</code>.
+        </p>
+      </header>
+
+      <div class="diag-body">
+        <div class="diag-image-wrap">
+          <img id="diagImg" alt="Diag stream" />
+        </div>
+
+        <aside class="diag-stats">
+          <dl class="diag-kv">
+            <dt data-i18n="diag.method">Méthode</dt><dd id="diagMethod">—</dd>
+            <dt data-i18n="diag.fps">FPS</dt><dd id="diagFps">—</dd>
+            <dt data-i18n="diag.res">Résolution</dt><dd id="diagRes">—</dd>
+            <dt data-i18n="diag.blobs">Blobs</dt><dd id="diagBlobs">—</dd>
+            <dt data-i18n="diag.ambig">Ambigus</dt><dd id="diagAmbig">—</dd>
+            <dt data-i18n="diag.yolo">YOLO calls / yields</dt><dd id="diagYolo">—</dd>
+          </dl>
+
+          <details class="diag-thresholds" open>
+            <summary data-i18n="diag.thresholds">Seuils actuels</summary>
+            <pre id="diagThresholds" class="diag-pre">—</pre>
+          </details>
+
+          <details class="diag-blob-list" open>
+            <summary data-i18n="diag.bloblist">Blobs détaillés</summary>
+            <table id="diagBlobTable" class="diag-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>W×H</th><th data-i18n="diag.area">Aire</th><th>Aspect</th><th>?</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </details>
+        </aside>
+      </div>
+
+      <footer class="cal-actions">
+        <span id="diagStatus" class="muted small" data-i18n="diag.waiting">en attente du worker…</span>
+        <span class="spacer"></span>
+        <button type="button" class="cal-cancel" data-target="diagModal" data-i18n="common.close">Fermer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+/* Public ambient-display view: minimal, big numbers, no controls.
+ *
+ * Sized to look right on anything from a phone in someone's hand to a
+ * 4K screen at a venue entrance. The grid auto-fits 280-560 px cards
+ * so we never end up with awkward single-column layouts on tablets,
+ * and the typography uses fluid `clamp()` so the occupancy number is
+ * always the visual anchor.
+ */
+
+:root {
+  --bg: #0b0d10;
+  --panel: #14181c;
+  --border: #222a31;
+  --text: #f4f6f8;
+  --muted: #8a95a0;
+  --accent: #4ea3ff;
+  --warn: #f5a623;
+  --over: #e74c3c;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+
+body {
+  background: radial-gradient(circle at top, #161b22 0%, #0b0d10 60%);
+  color: var(--text);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  min-height: 100vh;
+  display: flex;
+}
+
+.public-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 3vw, 32px);
+  gap: clamp(16px, 3vh, 32px);
+}
+
+.public-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.public-head h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.public-head .muted { color: var(--muted); font-weight: 400; }
+.public-conn {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, monospace;
+  padding: 4px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.public-conn.ok { color: var(--accent); border-color: rgba(78, 163, 255, 0.4); }
+.public-conn.err { color: var(--over); border-color: rgba(231, 76, 60, 0.4); }
+
+.public-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  align-content: start;
+}
+
+/* When there's exactly one site the card should fill the stage so a
+ * dedicated venue display reads from across the room. */
+.public-grid:has(.public-card:only-child) {
+  grid-template-columns: 1fr;
+  align-content: center;
+  justify-items: center;
+}
+.public-grid:has(.public-card:only-child) .public-card {
+  width: min(100%, 720px);
+}
+
+.public-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(20px, 3vw, 40px);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 200px;
+}
+
+.public-card-name {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.5vw, 1.25rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.public-card-occ {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: clamp(3rem, 12vw, 6.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  /* When a single site fills the stage we let the number breathe even more. */
+}
+.public-grid:has(.public-card:only-child) .public-card-occ {
+  font-size: clamp(5rem, 22vw, 12rem);
+}
+
+.public-card-cur { color: var(--text); }
+.public-card-sep { color: var(--muted); margin: 0 0.1em; font-weight: 400; }
+.public-card-cap { color: var(--muted); font-weight: 500; }
+
+.public-card.warn .public-card-cur { color: var(--warn); }
+.public-card.over .public-card-cur { color: var(--over); }
+
+.public-card-bar {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.public-card-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+.public-card.warn .public-card-bar-fill { background: var(--warn); }
+.public-card.over .public-card-bar-fill { background: var(--over); }
+
+.public-card-rate {
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.public-empty {
+  margin: auto;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.public-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.public-foot .muted { color: var(--muted); }
+.public-foot .small { font-size: 0.8rem; }

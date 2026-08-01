@@ -1,0 +1,897 @@
+:root {
+  --bg: #0f1115;
+  --panel: #161a22;
+  --panel-2: #1d222c;
+  --border: #262d3a;
+  --text: #d8def0;
+  --muted: #7a8499;
+  --accent: #5cd8a4;
+  --warn: #f1c40f;
+  --error: #ff6b6b;
+  --grey: #555a68;
+  --shadow: 0 1px 0 rgba(255,255,255,0.04), 0 12px 30px rgba(0,0,0,0.25);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.mono { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+.muted { color: var(--muted); }
+.small { font-size: 0.82rem; }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%);
+}
+.brand { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.brand::before {
+  content: "●";
+  color: var(--accent);
+  margin-right: 8px;
+}
+.status { display: flex; gap: 14px; align-items: center; }
+.netTotal {
+  font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.pill {
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+.pill-green { color: var(--accent); border-color: rgba(92,216,164,0.4); }
+.pill-yellow { color: var(--warn); border-color: rgba(241,196,15,0.4); }
+.pill-red { color: var(--error); border-color: rgba(255,107,107,0.4); }
+.pill-grey { color: var(--grey); }
+
+main {
+  padding: 24px;
+  display: grid;
+  gap: 28px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.sectionHeader h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.sectionActions { display: flex; align-items: center; gap: 12px; }
+
+.ghostBtn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+.ghostBtn:hover { border-color: var(--accent); color: var(--accent); }
+
+.emptyHint {
+  padding: 20px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.sitesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* Entrances section header holds the title + "active entrances" control. */
+.entrances { margin: 16px 0; }
+
+.siteCard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.siteCard header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.siteCard.dragging {
+  opacity: 0.85;
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  cursor: grabbing;
+}
+.siteCard .siteName { font-weight: 600; font-size: 1rem; flex: 1; }
+.siteEditBtn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer;
+  width: 28px; height: 28px; line-height: 1;
+  border-radius: 8px; font-size: 0.95rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+.siteEditBtn:hover { border-color: var(--accent); color: var(--accent); }
+.siteCard .siteBig {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 0 2px 0;
+}
+.siteCard .siteOccupancy {
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--accent);
+}
+.siteCard .siteOccupancy.warn { color: var(--warn); }
+.siteCard .siteOccupancy.over { color: var(--error); }
+.siteCard .siteSeparator { font-size: 1.3rem; }
+.siteCard .siteCap { font-size: 1.3rem; }
+.siteCard .sitePct { margin-left: auto; }
+
+.siteBarTrack {
+  height: 8px;
+  background: var(--panel-2);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.siteBarFill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.4s ease, background 0.3s;
+}
+.siteBarFill.warn { background: var(--warn); }
+.siteBarFill.over { background: var(--error); }
+.siteBarFill.uncapped {
+  background: linear-gradient(90deg,
+    rgba(92,216,164,0.4) 0%,
+    rgba(92,216,164,0.4) 50%,
+    rgba(92,216,164,0.0) 100%);
+}
+
+.siteCard footer .siteStreams {
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Keep a stable, roughly-square footprint so cards don't collapse when
+     they have no middle message (error / "awaiting feed") and don't jump
+     when one appears. */
+  min-height: 158px;
+  transition: border-color 0.2s, transform 0.2s, opacity 0.2s;
+}
+.card.flash { border-color: var(--accent); transform: scale(1.01); }
+.card.off { opacity: 0.5; }
+.card.dragging {
+  opacity: 0.85;
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  cursor: grabbing;
+}
+.dragHandle {
+  flex: none;
+  color: var(--muted);
+  cursor: grab;
+  font-size: 0.95rem;
+  line-height: 1;
+  user-select: none;
+  opacity: 0.55;
+  transition: opacity 0.15s, color 0.15s;
+}
+.dragHandle:hover { opacity: 1; color: var(--text); }
+.card header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.card header .streamName {
+  font-weight: 600;
+  font-size: 0.95rem;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stateDot {
+  flex: none;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--grey);
+  box-shadow: 0 0 6px currentColor;
+}
+.stateDot.streaming { background: var(--accent); color: var(--accent); }
+.stateDot.reconnecting { background: var(--warn); color: var(--warn); }
+.stateDot.error { background: var(--error); color: var(--error); }
+.stateDot.idle, .stateDot.unknown, .stateDot.waiting { background: var(--grey); color: var(--grey); }
+
+/* Compact ON/OFF pill toggle in the card header. */
+.toggleBtn {
+  flex: none;
+  padding: 3px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.toggleBtn.on  { background: #16a34a; color: #fff; border-color: #15803d; }
+.toggleBtn.off { background: var(--panel-2); color: var(--muted); }
+.toggleBtn:disabled { opacity: 0.6; cursor: progress; }
+
+/* Net sits in the middle and absorbs the free vertical space, keeping the
+   header pinned to the top and the action row to the bottom. */
+.card .net {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.card .net .netVal {
+  font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.card .net .netVal.pos { color: var(--accent); }
+.card .net .netVal.neg { color: var(--error); }
+
+.card .error {
+  background: rgba(255,107,107,0.08);
+  border: 1px solid rgba(255,107,107,0.3);
+  color: var(--error);
+  padding: 5px 7px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-family: ui-monospace, Menlo, monospace;
+  word-break: break-word;
+}
+/* Calm "awaiting feed" variant — neutral, not the red failure styling. */
+.card .error.waiting {
+  background: var(--panel-2);
+  border-color: var(--border);
+  color: var(--muted);
+  font-family: inherit;
+}
+
+/* ----- Card action row (Config / Diag + tiny status) ---------------- */
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+.cardActions .cardMeta {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.cardActions button.calibrateBtn,
+.cardActions button.diagBtn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 4px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+.cardActions button.calibrateBtn:hover,
+.cardActions button.diagBtn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ----- Calibration modal -------------------------------------------- */
+
+.cal-modal {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0;
+  max-width: 90vw;
+  width: 1100px;
+  max-height: 92vh;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.cal-modal::backdrop {
+  background: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(2px);
+}
+.cal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+  max-height: 92vh;
+  overflow: auto;
+}
+.cal-form > header {
+  display: flex; justify-content: space-between; align-items: baseline;
+}
+.cal-form > header h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.cal-form > header h2 span { color: var(--accent); }
+.cal-close {
+  background: transparent; border: none; color: var(--muted); cursor: pointer;
+  font-size: 1.1rem; padding: 0 6px;
+}
+.cal-close:hover { color: var(--text); }
+
+.cal-canvas-wrap {
+  position: relative;
+  display: flex; justify-content: center;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 120px;
+}
+.cal-canvas-wrap img {
+  display: block;
+  max-width: 100%; max-height: 65vh;
+  user-select: none; -webkit-user-drag: none;
+}
+.cal-canvas-wrap canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  cursor: crosshair;
+}
+.cal-hint {
+  position: absolute; left: 12px; bottom: 12px; right: 12px;
+  background: rgba(0, 0, 0, 0.62);
+  border-radius: 6px; padding: 6px 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.cal-hint em { color: var(--accent); font-style: normal; }
+.cal-hint strong { font-weight: 600; }
+.cal-hint .muted { margin-left: 8px; }
+
+.cal-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.cal-fields label {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 0.85rem; color: var(--muted);
+}
+.cal-fields input, .cal-fields select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.92rem;
+  font-family: inherit;
+}
+.cal-fields input:focus, .cal-fields select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.cal-actions {
+  display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+  padding-top: 6px; border-top: 1px solid var(--border);
+}
+.cal-actions button {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.cal-actions button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0f1115;
+  font-weight: 600;
+}
+.cal-actions button.primary:hover { filter: brightness(1.1); }
+.cal-actions button:not(.primary):hover { border-color: var(--text); }
+.cal-actions .spacer { flex: 1; }
+.cal-actions button.danger {
+  border-color: rgba(255, 107, 107, 0.4);
+  color: var(--error);
+}
+.cal-actions button.danger:hover { border-color: var(--error); }
+.cal-status.ok { color: var(--accent); }
+.cal-status.err { color: var(--error); }
+
+/* ----- Site management modal --------------------------------------- */
+.site-streams {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.site-streams legend {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0 6px;
+}
+.site-stream-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.site-stream-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+.site-stream-item.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.site-stream-item input { margin: 0; cursor: pointer; }
+.site-stream-item .name { font-weight: 600; flex: 1; }
+.site-stream-item .badge {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.site-stream-item .badge.warn { color: var(--warn); border-color: rgba(241,196,15,0.4); }
+
+/* ----- ESP32-CAM management modal ----------------------------------- */
+
+/* The ESP modal reuses .cal-modal / .cal-form for chrome; these rules only
+   tweak the bits unique to the ESP form (multi-section layout, log, etc.). */
+.esp-form {
+  /* The modal can grow tall (5 sections + log) so let it scroll cleanly
+     instead of falling back to the document scroll. */
+  gap: 16px;
+}
+.esp-intro {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: rgba(92, 216, 164, 0.06);
+  border-radius: 0 6px 6px 0;
+  line-height: 1.5;
+}
+.esp-intro em { color: var(--accent); font-style: normal; }
+.esp-intro code {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 0.78rem;
+}
+
+.esp-section {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px 14px 14px;
+  margin: 0;
+}
+.esp-section legend {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0 6px;
+  font-weight: 500;
+}
+.esp-section .cal-fields { margin-bottom: 8px; }
+.esp-section code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.esp-token-field {
+  grid-column: 1 / -1;
+}
+
+.esp-token-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.esp-token-row .pill {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+}
+
+.esp-section-actions {
+  display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+  margin-top: 4px;
+}
+.esp-section-actions button.primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #0f1115;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.esp-section-actions button.primary:hover { filter: brightness(1.1); }
+
+.esp-steps {
+  margin: 0 0 12px 18px;
+  padding: 0;
+  line-height: 1.6;
+}
+.esp-steps strong { color: var(--text); }
+
+.esp-action-row {
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  margin: 6px 0 12px 0;
+}
+/* esp-web-tools renders an <esp-web-install-button> which uses Shadow DOM.
+   We can size the host element but the inner button is styled by the
+   custom element itself. Keep it consistent height-wise with our button. */
+#espFlashSlot {
+  --esp-tools-button-color: var(--text);
+  --esp-tools-button-background-color: var(--panel-2);
+  --esp-tools-button-border-color: var(--border);
+}
+#espFlashSlot esp-web-install-button[install-supported] mwc-button {
+  height: 36px;
+}
+.esp-action-row button.primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #0f1115;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.esp-action-row button.primary:hover { filter: brightness(1.1); }
+.esp-action-row button.primary:disabled {
+  filter: grayscale(40%) brightness(0.7);
+  cursor: not-allowed;
+}
+
+.esp-log-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #0a0c10;
+  overflow: hidden;
+}
+.esp-log-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.esp-log-header .ghostBtn.small {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+}
+.esp-log {
+  margin: 0;
+  padding: 8px 10px;
+  font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #b8c2d6;
+  background: transparent;
+  max-height: 220px;
+  min-height: 60px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.esp-log .log-ok { color: var(--accent); }
+.esp-log .log-err { color: var(--error); }
+.esp-log .log-tx { color: var(--warn); }
+.esp-log .log-rx { color: #8fa0c2; }
+
+.esp-cam-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+.esp-cam-list li {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+.esp-cam-list .mac {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.esp-cam-list .stream { font-weight: 600; }
+.esp-cam-list .disabled-pill {
+  margin-left: auto;
+  font-size: 0.7rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+/* Self-registration list: one row per cam, delete button pushed right. */
+#espRegistryList { grid-template-columns: 1fr; }
+#espRegistryList li { gap: 12px; }
+#espRegistryList li .mac { font-weight: 600; color: var(--text); }
+#espRegistryList li .muted { margin-right: auto; }
+
+/* "Active entrances" control in the Entrances section header. */
+.sectionTitleGroup { display: flex; flex-direction: column; gap: 2px; }
+.activeCount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.activeCount input {
+  width: 64px;
+  padding: 4px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: ui-monospace, Menlo, monospace;
+}
+.cal-modal .cal-fields select {
+  padding: 6px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+}
+
+.cal-mac-field { grid-column: 1 / -1; }
+.cal-mac-field input {
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+/* ----- Camera-height autotune slider ---------------------------------- */
+.cal-height-field { grid-column: 1 / -1; }
+
+/* ----- Advanced per-stream tuning (schema-driven) ------------------ */
+.cal-advanced { grid-column: 1 / -1; }
+.cal-advanced > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 6px 0;
+  user-select: none;
+}
+.cal-advanced > summary:hover { color: var(--text); }
+.cal-tune-group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  margin: 8px 0;
+}
+.cal-tune-group > legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  padding: 0 6px;
+}
+.cal-tune-group.disabled { opacity: 0.45; }
+.cal-tune-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.cal-tune-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.cal-tune-field input,
+.cal-tune-field select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.9rem;
+}
+.cal-tune-field input:focus,
+.cal-tune-field select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.cal-tune-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.cal-tune-check input { width: auto; }
+.cal-height-field input[type="range"] {
+  width: 100%;
+  margin: 4px 0;
+}
+.cal-height-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.cal-height-label #calHeightVal {
+  font-family: ui-monospace, Menlo, monospace;
+  color: var(--accent);
+  font-weight: 600;
+}
+.cal-link {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: 0.78rem;
+  padding: 0;
+  margin-left: auto;
+}
+.cal-link:hover { color: var(--accent); }
+.cal-height-preview {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-top: 6px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.cal-height-preview strong { color: var(--accent); font-weight: 600; }
+.cal-height-preview.disabled { opacity: 0.5; }
+
+/* ----- Detection diagnostics modal ---------------------------------- */
+
+/* The diag modal reuses .cal-modal chrome. .diag-modal just widens it
+   to comfortably show a high-res annotated frame next to the stats. */
+.diag-modal { width: 1200px; }
+.diag-form { gap: 14px; }
+.diag-help { margin: 0; }
+.diag-help code { font-family: ui-monospace, Menlo, monospace; font-size: 0.85em; }
+
+.diag-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .diag-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+.diag-image-wrap {
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  /* Keep the image area from collapsing to zero before the first frame. */
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.diag-image-wrap img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.diag-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+.diag-kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.diag-kv dt { color: var(--muted); }
+.diag-kv dd { margin: 0; font-family: ui-monospace, Menlo, monospace; }
+
+.diag-pre {
+  margin: 6px 0 0 0;
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre;
+}
+.diag-thresholds summary,
+.diag-blob-list summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.diag-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.diag-table th,
+.diag-table td {
+  text-align: right;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.diag-table th:first-child,
+.diag-table td:first-child { text-align: left; }
+.diag-table thead th { color: var(--muted); font-weight: 500; }
+.diag-table tr.ambig td { color: #d4a017; }  /* match the yellow overlay */
+
+#diagStatus.err { color: var(--danger, #e74c3c); }
+#diagStatus { font-family: ui-monospace, Menlo, monospace; }

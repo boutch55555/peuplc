@@ -1,0 +1,72 @@
+# Phone fleet manifest. Map each Android phone (by ADB-reachable host) to the
+# stream it publishes to MediaMTX. Used by:
+#   * `peuplc phones provision` — push settings + Larix URL to the phones
+#   * `peuplc phones status`    — inspect ADB connectivity and battery
+#   * `peuplc watchdog`         — restart Larix after a publisher failure
+#
+# Tips
+# ----
+# * `host` is what `adb connect` accepts. For wired phones (USB), use the
+#   `serial` field instead (run `adb devices` to grab it).
+# * `label` is human-friendly, only shown in logs / dashboard.
+# * Reserve at least one entry as `spare: true` so the watchdog can advise the
+#   ops team to swap in a hot spare instead of trying to revive a dead phone.
+#
+# Copy to phones.yaml (gitignored) and edit. Don't commit the real file: it
+# implicitly encodes your LAN topology.
+
+server:
+  # The host phones connect to. Usually the LAN IP of the peuplc server.
+  host: 192.168.1.10
+  srt_port: 8890
+  rtmp_port: 1935
+  rtsp_port: 8554
+  # Token lives in .env (MEDIAMTX_PUBLISH_TOKEN). The provision script reads it
+  # from there; never put secrets in this file.
+
+defaults:
+  # Larix encoding profile applied at provision time. Keep modest:
+  # cellular uplinks tend to choke at 6+ Mb/s, and the worker only needs
+  # 1280x720 @ 15 fps to count people.
+  video_width: 1280
+  video_height: 720
+  fps: 15
+  bitrate_kbps: 3500
+  keyframe_interval_s: 2
+  # SRT-specific
+  srt_latency_ms: 2000
+  srt_mode: caller
+  # 0 = portrait, 1 = landscape-left, 2 = portrait-flipped, 3 = landscape-right.
+  rotation: 1
+
+phones:
+  - host: 192.168.1.101
+    port: 5555          # ADB-over-TCP port (default 5555 from `adb tcpip`)
+    stream: entrance1
+    label: main entrance
+  - host: 192.168.1.102
+    port: 5555
+    stream: entrance2
+    label: rear entrance
+  - host: 192.168.1.103
+    port: 5555
+    stream: entrance3
+    label: vip
+  - host: 192.168.1.104
+    port: 5555
+    stream: entrance4
+    label: artists
+  - host: 192.168.1.105
+    port: 5555
+    stream: entrance5
+    label: catering
+  - host: 192.168.1.106
+    port: 5555
+    stream: entrance6
+    label: emergency
+  # Hot spare: pre-configured but stays in the toolbox until needed.
+  # - host: 192.168.1.110
+  #   port: 5555
+  #   stream: entrance6        # take over for a dead phone
+  #   label: spare
+  #   spare: true

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>HAQC · people</title>
+  <link rel="stylesheet" href="/static/public.css" />
+</head>
+<body>
+  <main class="public-stage">
+    <header class="public-head">
+      <h1>HAQC <span class="muted">· people</span></h1>
+      <span id="publicConn" class="public-conn">connexion…</span>
+    </header>
+
+    <section id="publicSites" class="public-grid" aria-live="polite">
+      <!-- Site cards injected by public.js. -->
+    </section>
+
+    <p id="publicEmpty" class="public-empty" hidden>
+      Aucun site configuré pour le moment.
+    </p>
+
+    <footer class="public-foot">
+      <span id="publicTs" class="muted small">—</span>
+    </footer>
+  </main>
+
+  <template id="publicSiteTpl">
+    <article class="public-card">
+      <h2 class="public-card-name"></h2>
+      <div class="public-card-occ">
+        <span class="public-card-cur">—</span>
+        <span class="public-card-sep" hidden> / </span>
+        <span class="public-card-cap" hidden>—</span>
+      </div>
+      <div class="public-card-bar" hidden>
+        <div class="public-card-bar-fill"></div>
+      </div>
+      <div class="public-card-rate muted small" hidden>—</div>
+    </article>
+  </template>
+
+  <script src="/static/public.js"></script>
+</body>
+</html>
