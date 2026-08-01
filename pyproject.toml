@@ -41,13 +41,13 @@ dependencies = [
 [project.optional-dependencies]
 yolo = [
     "pillow>=12.3.0",
-    "ultralytics>=8.3.0",
+    "ultralytics>=8.4.109",
 ]
 gpu = [
     # PyTorch with CUDA is installed via the [tool.uv.sources] block below.
     # Listing torch/torchvision here too lets `pip` users see the expected pins.
     "pillow>=12.3.0",
-    "ultralytics>=8.3.0",
+    "ultralytics>=8.4.109",
     "torch>=2.4",
     "torchvision>=0.19",
 ]
